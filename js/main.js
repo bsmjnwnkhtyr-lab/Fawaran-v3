@@ -5,6 +5,7 @@ import { PROJECT, REGIMES } from './config.js';
 import { $, $$, toast, icon } from './ui.js';
 import { audio } from './audio.js';
 import { BoilingModel, CSF_BOOK } from './physics.js';
+import { Presenter } from './admin.js';
 
 const VIEWS = ['home', 'lab', 'theory', 'analysis', 'quiz', 'cert', 'report', 'python'];
 const loaderFill = $('#loader-fill'), loaderMsg = $('#loader-msg');
@@ -187,6 +188,7 @@ async function boot() {
   setInterval(legend, 400);
 
   app.lab = new Lab(scene, app);
+  app.presenter = new Presenter(app);
   window.app = app;   // handy for debugging in the console
 
   // navigation

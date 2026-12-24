@@ -139,20 +139,24 @@ export class Lab {
       onMount: (c, closeM) => {
         const go = () => {
           const name = $('#ss-name', c).value.trim(), id = $('#ss-id', c).value.trim();
+          if (id.replace(/\s/g, '') === DEMO.id && !this.app.presenter.unlocked) { closeM(); this.app.presenter.ask(() => { this._begin(DEMO.name, DEMO.id); this.app.presenter.show(); }, () => this._sessionModal()); return; }
           if (name.length < 3) { $('#ss-name', c).classList.add('bad'); $('#ss-name', c).focus(); return; }
-          clearSession();
-          this.s = createSession(name, id || '0'); this.model = modelFor(this.s);
-          this.st = this._freshState(); this.said = {}; this._restoreWorld(); saveSession(this.s);
-          closeM(); audio.ok(); this._render(true); this.app.refresh(); this._miniCurve();
-          toast(`أهلاً ${name.split(' ')[0]} — رمز جلستك ${this.s.code}`, 'ok');
+          closeM(); this._begin(name, id);
         };
         $('#ss-go', c).onclick = go;
-        $('#ss-demo', c).onclick = () => { $('#ss-name', c).value = DEMO.name; $('#ss-id', c).value = DEMO.id; go(); };
+        $('#ss-demo', c).onclick = () => { $('#ss-name', c).value = DEMO.name; $('#ss-id', c).value = DEMO.id; go(); if (this.s) this.app.presenter.show(); };
         $$('input', c).forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go(); });
         const cb = $('#ss-cont', c); if (cb) cb.onclick = () => { closeM(); this._render(true); };
         $('#ss-back', c).onclick = () => { closeM(); this.app.go('home'); };
       },
     });
+  }
+  _begin(name, id) {
+    clearSession();
+    this.s = createSession(name, id || '0'); this.model = modelFor(this.s);
+    this.st = this._freshState(); this.said = {}; this._restoreWorld(); saveSession(this.s);
+    audio.ok(); this._render(true); this.app.refresh(); this._miniCurve();
+    toast(`أهلاً ${name.split(' ')[0]} — رمز جلستك ${this.s.code}`, 'ok');
   }
   save() { if (this.s) saveSession(this.s); }
   award(id) {
@@ -341,7 +345,7 @@ export class Lab {
   _step_area() {
     const D = this.s.D, A = Math.PI * D * D / 4;
     this._focus([['copper', `D = ${(D * 100).toFixed(1)} cm`]]);
-    const inp = this._inp('A (m²)'); let tries = 0;
+    const inp = this._inp('A (m²)', { 'data-calc': 'A' }); let tries = 0;
     const help = h('div', { class: 'calc-help' });
     const chk = () => {
       const v = parseNum(inp.value); this.s.stats.attempts++; tries++;
@@ -358,7 +362,7 @@ export class Lab {
     inp.onkeydown = e => { if (e.key === 'Enter') chk(); };
     this._card('احسب مساحة سطح التسخين', `سطح التسخين قرص نحاسي قطره <b class="num">D = ${(D * 100).toFixed(1)} cm</b>.
       احسب مساحته بالمتر المربع لأنك ستقسم القدرة عليها لاحقاً: <b>A = π D² / 4</b>`,
-      [this._field('A =', inp, 'm²'), h('button', { class: 'btn cyan', onclick: chk }, 'تحقق'), this._calcBtn(), help],
+      [this._field('A =', inp, 'm²'), h('button', { class: 'btn cyan', 'data-check': true, onclick: chk }, 'تحقق'), this._calcBtn(), help],
       'اكتب الناتج بصيغة عادية أو علمية، مثل 0.000491 أو 4.91e-4');
   }
 
@@ -458,7 +462,7 @@ export class Lab {
 
   _step_tsat() {
     this._focus([]);
-    const inp = this._inp('°C');
+    const inp = this._inp('°C', { 'data-calc': 'Tsat' });
     const chk = () => {
       const v = parseNum(inp.value), shown = this.st.Tw + this.s.tcBias;
       this.s.stats.attempts++;
@@ -470,7 +474,7 @@ export class Lab {
     inp.onkeydown = e => { if (e.key === 'Enter') chk(); };
     this._card('سجّل درجة حرارة التشبع', `الماء يغلي الآن في الكأس كله. اقرأ <b>Tw</b> من شاشة وحدة التحكم وسجّلها؛
       ستستخدم قيمتك هذه في حساب <b>ΔTe = Ts − Tsat</b> لكل قراءة.`,
-      [this._field('Tsat =', inp, '°C'), h('button', { class: 'btn cyan', onclick: chk }, 'سجّل')]);
+      [this._field('Tsat =', inp, '°C'), h('button', { class: 'btn cyan', 'data-check': true, onclick: chk }, 'سجّل')]);
   }
 
   // ------------------------------------------------- main measurements
@@ -547,7 +551,7 @@ export class Lab {
     ];
     const inputs = {}, helps = {};
     const grid = h('div', { class: 'calc-grid' }, fields.map(([k, lab, unit]) => {
-      const inp = this._inp(unit, { value: r.inputs[k] ?? '', 'aria-label': lab });
+      const inp = this._inp(unit, { 'data-calc': k, value: r.inputs[k] ?? '', 'aria-label': lab });
       inputs[k] = inp; helps[k] = h('small', { class: 'calc-help' });
       inp.onkeydown = e => { if (e.key === 'Enter') chk(); };
       return h('div', { class: 'cfield' }, h('label', { class: 'mono' }, lab), h('div', { class: 'cin' }, inp, h('span', { class: 'unit num' }, unit)), helps[k]);
@@ -574,7 +578,7 @@ export class Lab {
     };
     this._card(`احسب القراءة رقم ${r.n}`, `<span class="readout"><span class="num">Ts = ${r.Ts} °C</span><span class="num">Tsat = ${r.Tsat} °C</span>
       <span class="num">V = ${r.V} V</span><span class="num">I = ${r.I} A</span><span class="num">A = ${A.toExponential(4)} m²</span></span>`,
-      [grid, h('button', { class: 'btn cyan', onclick: chk }, 'تحقق من حساباتي'), this._calcBtn()], 'احسب بالآلة الحاسبة أو بالورقة، ثم اكتب النتائج.');
+      [grid, h('button', { class: 'btn cyan', 'data-check': true, onclick: chk }, 'تحقق من حساباتي'), this._calcBtn()], 'احسب بالآلة الحاسبة أو بالورقة، ثم اكتب النتائج.');
     if (this.lay === 'desktop') setTimeout(() => inputs.dTe.focus({ preventScroll: true }), 80);
   }
   _truth(r) {
@@ -584,7 +588,7 @@ export class Lab {
   }
   _checkBadges() {
     const ok = this._okReadings();
-    if (ok.filter(r => r.tries === 1).length >= 5) this.award('firsttry');
+    if (!this.s.assisted && ok.filter(r => r.tries === 1).length >= 5) this.award('firsttry');
     if (this._span() >= 12) this.award('explorer');
     if (ok.length >= 14) this.award('datahound');
   }
@@ -634,7 +638,7 @@ export class Lab {
         [h('button', { class: 'btn danger', onclick: () => { this._resetBreaker(0.6); this._step_chf(); } }, 'إعادة ضبط القاطع والمحاولة')]);
       return;
     }
-    const inp = this._inp('kW/m²');
+    const inp = this._inp('kW/m²', { 'data-calc': 'qmax' });
     const A = s.A_student || Math.PI * s.D ** 2 / 4, truth = ru.V * ru.I / A / 1000;
     let tries = 0; const help = h('div', { class: 'calc-help' });
     const chk = () => {
@@ -653,7 +657,7 @@ export class Lab {
     this._card('احسب الفيض الحرج التجريبي', `حدثت القفزة وفصل قاطع الأمان! آخر نقطة مستقرة قبل الانهيار:
       <span class="readout"><span class="num">V = ${ru.V} V</span><span class="num">I = ${ru.I} A</span></span>
       احسب <b>q″max = V·I / A</b> وستقارنه لاحقاً بمعادلة Zuber.`,
-      [this._field('q″max =', inp, 'kW/m²'), h('button', { class: 'btn cyan', onclick: chk }, 'تحقق'), this._calcBtn(), help]);
+      [this._field('q″max =', inp, 'kW/m²'), h('button', { class: 'btn cyan', 'data-check': true, onclick: chk }, 'تحقق'), this._calcBtn(), help]);
   }
   _burnout() {
     if (!reducedMotion()) this.scene.shake(0.5, 4.2);

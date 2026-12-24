@@ -33,7 +33,7 @@ export function renderAnalysis(root, app) {
     <div class="card kpi"><b>${pts.length}</b><span>قراءات صحيحة في الغليان النووي</span></div>
     <div class="card kpi"><b>${fmt(dmin, 1)}–${fmt(dmax, 1)}</b><span>مدى ΔTe (°C)</span></div>
     <div class="card kpi"><b>${fmt(qmaxP / 1000, 0)}</b><span>أعلى q″ (kW/m²)</span></div>
-    <div class="card kpi"><b>${fmt(acc, 0)}%</b><span>دقة حساباتك من أول محاولة</span></div>
+    <div class="card kpi"><b>${s.assisted ? '—' : fmt(acc, 0) + '%'}</b><span>${s.assisted ? 'جلسة عرض: القيم من لوحة الحسابات' : 'دقة حساباتك من أول محاولة'}</span></div>
   </div>
   <div class="card" style="margin-top:14px"><div class="chart-h"><h4>أوسمتك</h4><small class="num">${Object.keys(s.badges).length} / ${Object.keys(BADGES).length}</small></div>
     <div class="badge-strip">${badges}</div></div>
@@ -145,7 +145,7 @@ function csfBox(box, s, pts, fitAll, app) {
     const p = pts[+$('#csf-pick', box).value];
     wrap.innerHTML = '';
     steps.forEach(([lab, unit, f, tol, help], i) => {
-      const inp = h('input', { class: 'inp', placeholder: unit, inputmode: 'decimal', autocomplete: 'off', 'aria-label': lab });
+      const inp = h('input', { class: 'inp', placeholder: unit, inputmode: 'decimal', autocomplete: 'off', 'data-calc': 'csf' + i, 'aria-label': lab });
       let tries = 0;
       const extra = h('small', { class: 'calc-help' });
       const chk = () => {
@@ -168,7 +168,7 @@ function csfBox(box, s, pts, fitAll, app) {
       inp.onkeydown = e => { if (e.key === 'Enter') chk(); };
       const row = h('div', { class: 'calc-step' }, h('span', { class: 'n' }, String(i + 1)),
         h('div', {}, h('div', { class: 'eqs mono', style: 'font-size:15px' }, lab), h('small', { style: 'color:var(--mut);display:block', dir: help.startsWith('=') ? 'ltr' : 'rtl' }, help), extra),
-        h('div', { style: 'display:flex;gap:8px' }, inp, h('button', { class: 'btn cyan', onclick: chk }, 'تحقق')));
+        h('div', { style: 'display:flex;gap:8px' }, inp, h('button', { class: 'btn cyan', 'data-check': true, onclick: chk }, 'تحقق')));
       wrap.append(row);
     });
   };

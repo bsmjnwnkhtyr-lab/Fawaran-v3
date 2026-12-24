@@ -27,6 +27,7 @@ const P = {
   sound: '<path d="M4 10v4h3l5 4V6L7 10H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
   mute: '<path d="M4 10v4h3l5 4V6L7 10H4Z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   ff: '<path d="M4 6l8 6-8 6V6ZM12 6l8 6-8 6V6Z"/>',
   check: '<path d="m5 12.5 4.2 4.2L19 7"/>',

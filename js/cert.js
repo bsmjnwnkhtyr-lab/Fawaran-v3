@@ -34,9 +34,9 @@ export function renderCert(root, app) {
     <p style="margin-top:1.4cqw">تشهد منصة <b>${PROJECT.platform}</b> للمختبر الافتراضي بأن الطالب</p>
     <div class="who">${esc(s.name)}</div>
     <p>${s.id && s.id !== '0' ? `رقم القيد: <b>${esc(s.id)}</b><br>` : ''}
-      قد أجرى بنفسه تجربة <b>غليان المسبح — أثر فرق الحرارة ΔTe</b>، وسجّل <b>${ok}</b> قراءة وحسب نتائجها،
+      قد أجرى بنفسه تجربة <b>غليان المسبح — أثر فرق الحرارة ΔTe</b>، وسجّل <b>${ok}</b> قراءة${s.assisted ? ' عُرضت حساباتها من لوحة الحسابات' : ' وحسب نتائجها'}،
       واستخرج ثابت السطح <b class="num">Csf = ${s.csfStudent != null ? sig(s.csfStudent, 4) : '—'}</b>${s.chf ? ` وقاس الفيض الحرج <b class="num">${fmt(s.chf.q / 1000, 0)} kW/m²</b>` : ''}،
-      بدقة حسابات <b class="num">${acc}%</b>${s.quiz != null ? ` ونتيجة اختبار <b class="num">${s.quiz}%</b>` : ''}.</p>
+      ${s.assisted ? 'في جلسة عرض' : `بدقة حسابات <b class="num">${acc}%</b>`}${s.quiz != null ? ` ونتيجة اختبار <b class="num">${s.quiz}%</b>` : ''}.</p>
     ${got.length ? `<div class="cert-badges">${got.map(([, b]) => `<span>${b.icon} ${b.name}</span>`).join('')}</div>` : ''}
     <div class="sig">
       <div>أستاذة المقرر<br>${PROJECT.instructor}</div>
