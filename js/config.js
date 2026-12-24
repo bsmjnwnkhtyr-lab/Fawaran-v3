@@ -49,10 +49,18 @@ export const BADGES = {
 
 const KEY = 'boiling-lab-session-v1';
 
+// The presentation session: one tap opens it, and it is the same apparatus every time.
+// Its thermocouples have no bias, so the displayed temperatures never flicker by 0.1 °C.
+export const DEMO = { name: PROJECT.author, id: '2317201480' };
+const cleanId = id => id.trim().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g, '');
+
 // One experiment session. Each student (name + ID) gets a different apparatus:
 // heater diameter, unknown surface condition (Csf), room temperature,
 // supply resistance, instrument noise — so every student's results are their own.
 export function createSession(name, id) {
+  id = cleanId(id); name = name.trim().replace(/\s+/g, ' ');
+  const demo = id === DEMO.id;
+  if (demo) name = DEMO.name;          // the ID alone is enough: spelling cannot change the apparatus
   const seed = hashString(`${name.trim()}|${id.trim()}`);
   const rnd = mulberry32(seed);
   const pick = arr => arr[Math.floor(rnd() * arr.length)];
@@ -66,7 +74,7 @@ export function createSession(name, id) {
     D, Csf, chfFactor,
     R: pick([18, 20, 22, 24]),                       // heater resistance, ohm
     Tamb: +(18 + rnd() * 10).toFixed(1),             // room temperature
-    tcBias: +((rnd() - 0.5) * 0.2).toFixed(2),        // thermocouple bias, °C
+    tcBias: demo ? 0 * rnd() : +((rnd() - 0.5) * 0.2).toFixed(2),        // thermocouple bias, °C
     waterTarget: +(6 + rnd() * 1.5).toFixed(1),       // required fill level, cm
     step: 0,
     readings: [],          // {id, Ts, Tsat, V, I, student:{dTe,P,q,h}, ok}
@@ -81,6 +89,7 @@ export function createSession(name, id) {
 }
 // sessions saved by older versions of the platform keep working
 function normalize(s) {
+  if (s.id === DEMO.id && s.name === DEMO.name) s.tcBias = 0;
   s.badges = s.badges || {}; s.done = s.done || {}; s.readings = s.readings || [];
   s.stats = s.stats || { attempts: 0, correct: 0, startedAt: Date.now() };
   return s;

@@ -3,7 +3,7 @@
 // =====================================================================
 import { $, $$, h, toast, badgeToast, modal, fmt, parseNum, close, confetti, svg, iconEl, calculator, reducedMotion } from './ui.js';
 import { audio } from './audio.js';
-import { PROJECT, REGIMES, BADGES, createSession, loadSession, saveSession, clearSession, modelFor } from './config.js';
+import { PROJECT, DEMO, REGIMES, BADGES, createSession, loadSession, saveSession, clearSession, modelFor } from './config.js';
 import { W, qMax, mulberry32, hashString, BUBBLE_D, BUBBLE_F } from './physics.js';
 import { Mascot } from './mascot.js';
 
@@ -132,6 +132,7 @@ export class Lab {
       <div class="row">
         <button class="btn primary big" id="ss-go">ابدأ التجربة</button>
         ${saved ? '<button class="btn ghost" id="ss-cont">متابعة جلستي السابقة</button>' : ''}
+        <button class="btn cyan" id="ss-demo">جلسة العرض: أنس الميساوي</button>
         <button class="btn ghost" id="ss-back">العودة للرئيسية</button>
       </div>`, {
       dismiss: false,
@@ -146,6 +147,7 @@ export class Lab {
           toast(`أهلاً ${name.split(' ')[0]} — رمز جلستك ${this.s.code}`, 'ok');
         };
         $('#ss-go', c).onclick = go;
+        $('#ss-demo', c).onclick = () => { $('#ss-name', c).value = DEMO.name; $('#ss-id', c).value = DEMO.id; go(); };
         $$('input', c).forEach(i => i.onkeydown = e => { if (e.key === 'Enter') go(); });
         const cb = $('#ss-cont', c); if (cb) cb.onclick = () => { closeM(); this._render(true); };
         $('#ss-back', c).onclick = () => { closeM(); this.app.go('home'); };
@@ -692,7 +694,7 @@ export class Lab {
       <div class="row"><button class="btn danger" id="ns-yes">احذف وابدأ من جديد</button><button class="btn ghost" id="ns-no">إلغاء</button></div>`, {
       onMount: (c, closeM) => {
         $('#ns-no', c).onclick = closeM;
-        $('#ns-yes', c).onclick = () => { closeM(); clearSession(); this.s = null; this.st = this._freshState(); this.said = {}; this._restoreWorld(); this._render(true); this._sessionModal(); this.app.refresh(); };
+        $('#ns-yes', c).onclick = () => { closeM(); clearSession(); if (this.st.lens) this.toggleLens(false, false); this.s = null; this.st = this._freshState(); this.said = {}; this._lastStable = null; audio.setHum(false); audio.setBoil(0); this._restoreWorld(); this._render(true); this._sessionModal(); this.app.refresh(); };
       },
     });
   }
@@ -951,7 +953,9 @@ export class Lab {
       <div><span>دقة المزدوجات</span><b>±0.1 °C</b></div>
       <div><span>مستوى الماء المطلوب</span><b>${s.waterTarget} cm</b></div></div>
       <h5 class="spec-h">أوسمتك <span class="num">${Object.keys(s.badges).length}/${Object.keys(BADGES).length}</span></h5>
-      <ul class="badges">${badges}</ul>`;
+      <ul class="badges">${badges}</ul>
+      <button class="btn ghost" id="spec-new" style="margin-top:12px">جلسة جديدة</button>`;
+    $('#spec-new', el).onclick = () => this._newSession();
   }
   _renderSheet(newRow) {
     const t = $('#sheet'), s = this.s;
