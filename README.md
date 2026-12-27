@@ -94,11 +94,9 @@ js/analysis.js      التحليل واستخراج Csf
 js/theory.js        صفحة النظرية التفاعلية
 js/quiz.js          الاختبار
 js/cert.js          الشهادة
-js/report.js        صفحة «التقرير»: تقريري كما سلّمته
 js/python.js        صفحة «البايثون»: تشغيل كودي داخل المتصفح (Pyodide)
 js/admin.js         لوحة الحسابات الخاصة بمقدّم المشروع (تُفتح برمز)
 js/ui.js, audio.js  أدوات الواجهة والأصوات
-report/             التقرير (HTML للعرض، و PDF و Word للتنزيل)
 python/             كود البايثون case01_pool_boiling.py
 vendor/             three.js r170 وإضافاته
 assets/             الشعار والخطوط

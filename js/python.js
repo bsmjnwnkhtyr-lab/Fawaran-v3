@@ -54,10 +54,7 @@ export async function renderPython(root) {
   <div class="rp-bar">
     <div>
       <h2>كود البايثون</h2>
-      <p class="lead">الكود الذي حسبت به نتائج التقرير. اضغط «شغّل الكود» ليعمل هنا داخل المتصفح، ويمكنك تغيير الأرقام وتجربة النتيجة.</p>
-    </div>
-    <div class="rp-actions">
-      <button class="btn ghost" data-go="report">اقرأ التقرير</button>
+      <p class="lead">الكود الذي حسبت به نتائج التجربة. اضغط «شغّل الكود» ليعمل هنا داخل المتصفح، ويمكنك تغيير الأرقام وتجربة النتيجة.</p>
     </div>
   </div>
   <div class="py-layout">

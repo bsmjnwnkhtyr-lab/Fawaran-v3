@@ -7,7 +7,7 @@ import { audio } from './audio.js';
 import { BoilingModel, CSF_BOOK } from './physics.js';
 import { Presenter } from './admin.js';
 
-const VIEWS = ['home', 'lab', 'theory', 'analysis', 'quiz', 'cert', 'report', 'python'];
+const VIEWS = ['home', 'lab', 'theory', 'analysis', 'quiz', 'cert', 'python'];
 const loaderFill = $('#loader-fill'), loaderMsg = $('#loader-msg');
 const progress = (p, msg) => { loaderFill.style.width = p + '%'; if (msg) loaderMsg.textContent = msg; };
 const QLABEL = { high: 'HD', medium: 'MD', low: 'SD' }, QNAME = { high: 'عالية', medium: 'متوسطة', low: 'منخفضة' };
@@ -107,7 +107,6 @@ async function boot() {
       if (v === 'analysis') renderAnalysis($('#analysis'), this);
       if (v === 'quiz') renderQuiz($('#quiz'), this);
       if (v === 'cert') renderCert($('#cert'), this);
-      if (v === 'report') import('./report.js').then(m => m.renderReport($('#report')));
       if (v === 'python') import('./python.js').then(m => m.renderPython($('#python')));
       const page = $('#view-' + v); if (page.classList.contains('page')) page.scrollTop = 0;
       if (push && location.hash !== '#' + v) history.pushState(null, '', '#' + v);
