@@ -11,7 +11,8 @@ import { saveSession } from './config.js';
 
 const SALT = 'fawaran-presenter', ROUNDS = 200000, KEY = 'fawaran-presenter-open';
 const HASHES = ['204992e9f8e941509dcfd47965498c69866b54c149df586a3c13e5197e74d0e8', '0a3273b1e1b13c207eba1248fde9e92b43d336809ef197fab57fac6f5576cf0c', '6765262f0e767124d00dcb54af8acd1de3887f416d8a4bc53c077a8bbca4e155'];
-const PLAN = [3, 5, 7, 9, 11, 13, 15, 17, 18, 19];
+// the points of the Python study (5–20 °C, step 1.5), then spares for a surface with a lower limit
+const PLAN = [5, 6.5, 8, 9.5, 11, 12.5, 14, 15.5, 17, 18.5, 20], SPARE = [3, 4, 7, 10, 13, 16];
 const num = (v, p = 5) => String(+v.toPrecision(p));
 
 async function passOk(text) {
@@ -98,7 +99,8 @@ export class Presenter {
           { k: 'h', l: 'h', v: hh, u: 'W/m²·K', how: `${q} × 1000 ÷ ${d}` }] };
       }
       if (lab.stepId === 'measure') {
-        const done = lab._okReadings().map(x => x.Ts - s.tsatRecorded), next = PLAN.find(v => v < lab.model.dteCHF - 0.8 && !done.some(d => Math.abs(d - v) < 0.4));
+        const done = lab._okReadings().map(x => x.Ts - s.tsatRecorded), open = v => v < lab.model.dteCHF - 0.4 && !done.some(d => Math.abs(d - v) < 0.4);
+        const next = PLAN.find(open) || (done.length < 10 ? SPARE.find(open) : undefined);
         return { title: 'القراءات', items: [], next, wait: !!this.job, note: next ? 'يضبط ΔTe وينتظر الاستقرار ويسجّل، ثم تظهر الحسابات هنا.' : 'اكتملت القراءات. اضغط «إنهاء القياسات».' };
       }
       const ru = lab.st.runaway;

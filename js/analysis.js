@@ -62,6 +62,7 @@ export function renderAnalysis(root, app) {
 
   <h3>5) جدول نتائجك الكامل</h3>
   <div class="card table-wrap"><table class="table" id="an-table"></table></div>
+  <p>عمود Rohsenow هو الحساب النظري نفسه في كود البايثون. القراءات تختلف عنه قليلاً لأن لكل جهاز سطحه وتشتت قياسه، مثل أي تجربة.</p>
   <div class="noprint">
     <button class="btn cyan" id="an-csv">تصدير البيانات (CSV)</button>
     <button class="btn" id="an-print">طباعة تقرير النتائج</button>
@@ -71,8 +72,9 @@ export function renderAnalysis(root, app) {
   // ---- charts
   const xr = [0, Math.ceil(dmax + 2)];
   const curve = csf => { const a = []; for (let x = 0.5; x <= xr[1]; x += 0.25) a.push([x, qNucleate(x, csf) / 1000]); return a; };
-  chart($('#an-q', root), { xr, yr: [0, Math.max(qmaxP / 1000 * 1.25, 50)], xlab: 'ΔTe (°C)', ylab: 'q″ (kW/m²)',
+  chart($('#an-q', root), { xr, yr: [0, Math.max(qmaxP, qMax()) / 1000 * 1.12], xlab: 'ΔTe (°C)', ylab: 'q″ (kW/m²)',
     series: [{ pts: curve(CSF_BOOK), color: C.book, dash: '6 5', width: 2, label: 'Rohsenow (Csf = 0.0128)' },
+      { pts: [[0, qMax() / 1000], [xr[1], qMax() / 1000]], color: '#ff6b5e', dash: '10 6', width: 2, label: 'الفيض الحرج q″max (Zuber)' },
       ...(csfDone ? [{ pts: curve(s.csfStudent), color: C.mine, width: 2.5, label: `منحناك (Csf = ${sig(s.csfStudent, 3)})` }] : []),
       { pts: pts.map(p => [p.dTe, p.q / 1000]), color: C.q, dots: true, line: false, label: 'قراءاتك' }] });
   const hc = csf => { const a = []; for (let x = 0.5; x <= xr[1]; x += 0.25) a.push([x, qNucleate(x, csf) / x]); return a; };
@@ -102,12 +104,14 @@ export function renderAnalysis(root, app) {
 
   // ---- table
   const t = $('#an-table', root);
-  t.innerHTML = '<thead><tr><th>#</th><th>Ts (°C)</th><th>ΔTe (°C)</th><th>V (V)</th><th>I (A)</th><th>P (W)</th><th>q″ (kW/m²)</th><th>h (W/m²·K)</th><th>Rohsenow q″ (kW/m²)</th><th>الفرق %</th></tr></thead>';
+  t.innerHTML = '<thead><tr><th>#</th><th>Ts (°C)</th><th>ΔTe (°C)</th><th>V (V)</th><th>I (A)</th><th>P (W)</th><th>q″ (kW/m²)</th><th>h (W/m²·K)</th><th>نسبة التغير %</th><th>Rohsenow q″ (kW/m²)</th><th>الفرق %</th></tr></thead>';
   const tb = h('tbody'); t.append(tb);
-  pts.forEach(p => {
+  const byT = [...pts].sort((a, b) => a.dTe - b.dTe);
+  byT.forEach((p, i) => {
+    const grow = i ? `+${fmt((p.q / byT[i - 1].q - 1) * 100, 1)}` : '—';
     const th = qNucleate(p.dTe, CSF_BOOK) / 1000, d = (p.q / 1000 - th) / th * 100;
     tb.insertAdjacentHTML('beforeend', `<tr><td>${p.r.n}</td><td>${p.r.Ts.toFixed(1)}</td><td>${fmt(p.dTe, 2)}</td><td>${p.r.V.toFixed(2)}</td><td>${p.r.I.toFixed(3)}</td>
-      <td>${fmt(p.r.student.P, 2)}</td><td>${fmt(p.q / 1000, 2)}</td><td>${fmt(p.h, 0)}</td><td>${fmt(th, 2)}</td><td>${d >= 0 ? '+' : ''}${fmt(d, 1)}</td></tr>`);
+      <td>${fmt(p.r.student.P, 2)}</td><td>${fmt(p.q / 1000, 2)}</td><td>${fmt(p.h, 0)}</td><td>${grow}</td><td>${fmt(th, 2)}</td><td>${d >= 0 ? '+' : ''}${fmt(d, 1)}</td></tr>`);
   });
   $('#an-csv', root).onclick = () => exportCSV(s, pts);
   $('#an-print', root).onclick = () => window.print();

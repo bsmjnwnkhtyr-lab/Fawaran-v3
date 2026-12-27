@@ -56,6 +56,14 @@ export function renderTheory(root) {
     </div>
   </div>
 
+  <h3>الفرضيات والشروط</h3>
+  <div class="card reveal"><ul class="assume">
+    <li>حالة مستقرة: ماء ساكن ومشبع عند ضغط <bdi>1 atm</bdi>، ودرجة التشبع <bdi>Tsat = 100 °C</bdi>.</li>
+    <li>سطح التسخين أفقي ونظيف من النحاس المصقول، وحرارته <bdi>Ts</bdi> منتظمة، مع إهمال الفقد الجانبي.</li>
+    <li>خصائص السائل والبخار ثابتة ومأخوذة عند درجة التشبع.</li>
+    <li>علاقة Rohsenow صالحة للغليان النووي فقط، أي حتى الفيض الحرج <bdi>q″max</bdi>.</li>
+  </ul></div>
+
   <h3>المعادلات الحاكمة</h3>
   <div class="grid2 reveal">
     <div class="card"><h4>1) علاقة Rohsenow — الغليان النووي</h4>

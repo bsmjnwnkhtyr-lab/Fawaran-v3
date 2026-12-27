@@ -4,8 +4,7 @@
 import { $, $$, h, toast, badgeToast, modal, fmt, parseNum, close, confetti, svg, iconEl, calculator, reducedMotion } from './ui.js';
 import { audio } from './audio.js';
 import { PROJECT, DEMO, REGIMES, BADGES, createSession, loadSession, saveSession, clearSession, modelFor } from './config.js';
-import { W, qMax, mulberry32, hashString, BUBBLE_D, BUBBLE_F } from './physics.js';
-import { Mascot } from './mascot.js';
+import { W, qMax, mulberry32, hashString } from './physics.js';
 
 const MIN_READINGS = 10, MIN_SPAN = 8;
 const clamp = (v, a, b) => Math.min(Math.max(v, a), b);
@@ -33,51 +32,13 @@ const NAMES = { goggles: 'النظارة الواقية', gloves: 'القفاز�
 const HOVER = { console: 'وحدة التحكم BCU-1', notebook: 'دفتر البيانات — اضغط لفتحه', copper: 'سخان الاختبار النحاسي',
   setKnob: 'مقبض الضبط — اسحبه لتدويره', stoveKnob: 'مفتاح الموقد — اضغط أو اسحب', jug: 'إبريق الماء — اضغط مطوّلاً للسكب' };
 
-// what «فُقاعة» says when a step opens
-const SAY = {
-  brief: ['أهلاً! أنا «فُقاعة». سأرافقك في التجربة — وكل قياس هنا من صنع يدك.', 'happy'],
-  area: ['تذكير صغير: حوّل القطر إلى متر قبل أن تربّعه!', 'think'],
-  safety: ['ماء يغلي ونحاس ساخن… النظارة والقفازات أولاً.', 'idle'],
-  fill: ['اسكب على دفعات قصيرة كلما اقتربت من الشريط الأخضر.', 'idle'],
-  probes: ['الزرقاء للماء، والبرتقالية تلامس سطح النحاس.', 'idle'],
-  power: ['الذراع الأحمر في وحدة التحكم.', 'idle'],
-  stove: ['راقب القاع: فقاعات صغيرة تولد ثم تنهار قبل الغليان الكامل!', 'think'],
-  tsat: ['اقرأ Tw من الشاشة بدقة — هذه درجة التشبع في مختبرك.', 'idle'],
-  measure: ['ابدأ بفرق صغير ثم زِد تدريجياً… وجرّب العدسة لترى ولادة الفقاعات.', 'happy'],
-  chf: ['هنا الإثارة! زِد القدرة بحذر وراقب Ts…', 'hot'],
-  shutdown: ['أحسنت! الآن أطفئ الأجهزة بالترتيب الآمن.', 'happy'],
-  analysis: ['حان وقت التحليل — أرني منحنياتك!', 'happy'],
-  quiz: ['أسئلة قصيرة… أنا واثق أنك ستنجح.', 'happy'],
-};
-const PRAISE = ['ممتاز! حساب دقيق.', 'رائع، استمر هكذا!', 'صحيح تماماً.', 'أنت تتقن هذا!'];
-const OOPS = ['قريب… راجع الوحدات.', 'لا بأس، جرّب مرة أخرى.', 'تحقق من التعويض خطوة خطوة.'];
-const REGIME_NOTE = {
-  nc: ['لا فقاعات بعد: الحرارة تنتقل بالحمل الطبيعي فقط.', 'think'],
-  nb: ['هذه أولى مواقع التنوّي! كل نقطة تطلق فقاعات منفصلة.', 'happy'],
-  nbHigh: ['الفقاعات تندمج الآن في أعمدة وكتل بخار — اقتربنا من الحد الأقصى.', 'hot'],
-  tb: ['غليان انتقالي: بقع بخار تغطي السطح وتنكشف بالتناوب.', 'hot'],
-  fb: ['غليان غشائي! غشاء بخار متصل يعزل السطح.', 'shock'],
-};
-const FACTS = [
-  `قطر انفصال فقاعة البخار في الماء ≈ ${ltr((BUBBLE_D * 1000).toFixed(1) + ' mm')} — معادلة Fritz.`,
-  `كل موقع تنوّي يُطلق نحو ${BUBBLE_F.toFixed(0)} فقاعة في الثانية.`,
-  `الفيض الحرج للماء عند ${ltr('1 atm')} ≈ ${ltr((qMax() / 1e6).toFixed(2) + ' MW/m²')}؛ بعده يعزل البخارُ السطح.`,
-  'ظاهرة لايدنفروست: قطرة ماء على مقلاة حارة جداً تطفو على وسادة من البخار.',
-  `في الغليان النووي قد يتجاوز h عشرة آلاف ${ltr('W/m²·K')} — أضعاف الحمل الطبيعي.`,
-  'مُعيد الغليان في أبراج التقطير يُصمَّم ليعمل بعيداً عن q″max بهامش أمان.',
-  'العدسة تُبطئ الزمن خمس مرات لترى نمو الفقاعة وانفصالها.',
-  'الكاميرا الحرارية تُظهر عمود الماء الساخن الصاعد فوق السخان.',
-];
-
 export class Lab {
   constructor(scene, app) {
     this.scene = scene; this.app = app;
     this.s = loadSession();
     this.model = this.s ? modelFor(this.s) : null;
     this.st = this._freshState();
-    this.beacons = []; this.said = {}; this.factI = 0;
-    this.mascot = new Mascot($('#mascot'));
-    this.mascot.onTap = () => { this.mascot.say(FACTS[this.factI++ % FACTS.length], 'think'); audio.click(); };
+    this.beacons = [];
     this._buildSteps(); this._bindPanels(); this._buildGauges(); this._bindFabs(); this._bindDials();
     scene.onPick(name => this.onPick(name));
     scene.onBurst = (r) => { if (r > 0.33 && this.app.view === 'lab' && Math.random() < 0.5) audio.plop(); };
@@ -116,7 +77,7 @@ export class Lab {
   leave() {
     this._clearBeacons(); this.scene.highlight([]); this._pourStop();
     if (this.st.lens) this.toggleLens(false, false);
-    this._setAlarm(0); audio.setBoil(0); this.mascot.hide();
+    this._setAlarm(0); audio.setBoil(0);
   }
   _sessionModal() {
     const saved = loadSession();
@@ -154,7 +115,7 @@ export class Lab {
   _begin(name, id) {
     clearSession();
     this.s = createSession(name, id || '0'); this.model = modelFor(this.s);
-    this.st = this._freshState(); this.said = {}; this._restoreWorld(); saveSession(this.s);
+    this.st = this._freshState(); this._restoreWorld(); saveSession(this.s);
     audio.ok(); this._render(true); this.app.refresh(); this._miniCurve();
     toast(`أهلاً ${name.split(' ')[0]} — رمز جلستك ${this.s.code}`, 'ok');
   }
@@ -163,7 +124,6 @@ export class Lab {
     if (!this.s || !BADGES[id] || this.s.badges[id]) return;
     this.s.badges[id] = Date.now(); this.save();
     badgeToast(BADGES[id]); audio.chime();
-    this.mascot.say(`وسام جديد: «${BADGES[id].name}»!`, 'happy', 3800);
     this._renderSpec();
   }
 
@@ -329,7 +289,6 @@ export class Lab {
     }
     if (!step) { this._finished(); return; }
     this['_step_' + step.id].call(this);
-    if (fresh && !this.said[step.id] && SAY[step.id]) { this.said[step.id] = 1; setTimeout(() => this.mascot.say(...SAY[step.id]), 650); }
     this.app.layout && this.app.layout();
   }
 
@@ -350,13 +309,12 @@ export class Lab {
     const chk = () => {
       const v = parseNum(inp.value); this.s.stats.attempts++; tries++;
       if (close(v, A, 0.01)) {
-        inp.className = 'inp ok'; this.s.stats.correct++; this.s.A_student = v; toast('مساحة صحيحة'); this.mascot.say(PRAISE[0], 'happy'); this.next();
+        inp.className = 'inp ok'; this.s.stats.correct++; this.s.A_student = v; toast('مساحة صحيحة'); this.next();
       } else {
         inp.className = 'inp bad'; audio.bad(); this.save();
         if (close(v, A * 1e4, 0.01)) this.hint('القيمة صحيحة لكن بوحدة cm². حوّلها إلى m² بالقسمة على 10⁴.', 'bad');
         else this.hint('راجع: A = π D² / 4 ، وحوّل D إلى متر أولاً.', 'bad');
         if (tries >= 2) help.innerHTML = `التعويض: <span class="num">A = π × (${D})² / 4</span>`;
-        this.mascot.say(OOPS[tries % OOPS.length], 'oops');
       }
     };
     inp.onkeydown = e => { if (e.key === 'Enter') chk(); };
@@ -419,7 +377,7 @@ export class Lab {
       toast('مستوى ممتاز'); if (d <= 0.1) this.award('precise');
       this.next();
     } else {
-      audio.bad(); this.mascot.say(st.level < s.waterTarget ? 'ما زال أقل من الشريط الأخضر.' : 'تجاوزت الشريط — اسحب قليلاً.', 'oops');
+      audio.bad();
       this.hint(st.level < s.waterTarget ? 'المستوى أقل من المطلوب، اسكب أكثر.' : 'تجاوزت المستوى، اسحب قليلاً بالماصّة.', 'bad');
     }
   }
@@ -468,7 +426,7 @@ export class Lab {
       this.s.stats.attempts++;
       if (Math.abs(v - shown) <= 0.15) {
         this.s.stats.correct++; this.s.tsatRecorded = +v.toFixed(2); inp.className = 'inp ok';
-        this.st.stove = 0.35; this.scene.setStove(0.35); this.mascot.say('سجّلتها! لاحظ أنها ليست 100 بالضبط — هكذا القياسات الحقيقية.', 'happy'); this.next();
+        this.st.stove = 0.35; this.scene.setStove(0.35); this.next();
       } else { inp.className = 'inp bad'; audio.bad(); this.save(); this.hint(`اقرأ قيمة Tw من الشاشة بدقة (بفارق ${ltr('0.1 °C')}).`, 'bad'); }
     };
     inp.onkeydown = e => { if (e.key === 'Enter') chk(); };
@@ -534,7 +492,7 @@ export class Lab {
     if (st.tripped || !st.heaterOn) { audio.bad(); return; }
     if (!st.steady) { audio.bad(); this.hint('انتظر حتى تستقر درجة الحرارة (مؤشر الثبات).', 'bad'); return; }
     const d = this._display();
-    if (s.readings.some(r => Math.abs(r.Ts - d.Ts) < 0.25)) { audio.bad(); this.hint('سجّلت قراءة قريبة جداً من هذه؛ اختر ΔTe مختلفاً.', 'bad'); this.mascot.say('جرّب قيمة مختلفة لتغطي المنحنى.', 'think'); return; }
+    if (s.readings.some(r => Math.abs(r.Ts - d.Ts) < 0.25)) { audio.bad(); this.hint('سجّلت قراءة قريبة جداً من هذه؛ اختر ΔTe مختلفاً.', 'bad'); return; }
     const r = { n: s.readings.length + 1, Ts: d.Ts, Tsat: s.tsatRecorded, V: d.V, I: d.I, regime: this.model.regime(st.Ts - 100), ok: false, tries: 0, inputs: {} };
     s.readings.push(r); this.save(); audio.beep();
     this._renderSheet(true); this._calcCard(r); this._miniCurve();
@@ -569,10 +527,9 @@ export class Lab {
         r.ok = true; r.student = Object.fromEntries(fields.map(([k]) => [k, parseNum(inputs[k].value)]));
         if (r.tries === 1) s.stats.correct++;
         this.save(); audio.ok(); toast(`القراءة ${r.n} صحيحة`, 'ok');
-        this.mascot.say(PRAISE[r.n % PRAISE.length], 'happy');
         this._checkBadges(); this._renderSheet(); this._miniCurve(); this.app.refresh(); this._step_measure();
       } else {
-        audio.bad(); this.save(); this.mascot.say(OOPS[r.tries % OOPS.length], 'oops');
+        audio.bad(); this.save();
         this.hint(r.tries >= 2 ? 'طريقة التعويض ظاهرة تحت كل حقل أحمر.' : 'بعض القيم غير صحيحة؛ تأكد من الوحدات (q″ بالكيلوواط).', 'bad');
       }
     };
@@ -662,7 +619,6 @@ export class Lab {
   _burnout() {
     if (!reducedMotion()) this.scene.shake(0.5, 4.2);
     audio.sizzle();
-    this.mascot.say('احترس! غشاء البخار عزل السطح… حرارته تقفز!', 'shock', 5000);
     toast('تجاوزت الفيض الحرج — السطح مغطى بالبخار', 'bad', '!');
   }
 
@@ -698,7 +654,7 @@ export class Lab {
       <div class="row"><button class="btn danger" id="ns-yes">احذف وابدأ من جديد</button><button class="btn ghost" id="ns-no">إلغاء</button></div>`, {
       onMount: (c, closeM) => {
         $('#ns-no', c).onclick = closeM;
-        $('#ns-yes', c).onclick = () => { closeM(); clearSession(); if (this.st.lens) this.toggleLens(false, false); this.s = null; this.st = this._freshState(); this.said = {}; this._lastStable = null; audio.setHum(false); audio.setBoil(0); this._restoreWorld(); this._render(true); this._sessionModal(); this.app.refresh(); };
+        $('#ns-yes', c).onclick = () => { closeM(); clearSession(); if (this.st.lens) this.toggleLens(false, false); this.s = null; this.st = this._freshState(); this._lastStable = null; audio.setHum(false); audio.setBoil(0); this._restoreWorld(); this._render(true); this._sessionModal(); this.app.refresh(); };
       },
     });
   }
@@ -749,7 +705,6 @@ export class Lab {
     const cur = this.scene.highlighted;
     if (cur.size && !cur.has(name)) {
       audio.bad(); this.hint('ليس هذا العنصر المطلوب الآن — اتبع العلامة النابضة.', 'bad');
-      this.mascot.say(`هذا ${NAMES[name] || 'عنصر آخر'}… نحتاج الآن شيئاً غيره.`, 'oops');
     }
   }
   _bindDials() {
@@ -802,10 +757,8 @@ export class Lab {
     const saturated = st.Tw >= TsatTrue - 0.01;
     if (step === 'stove' && st.stove > 0 && saturated && !this._satNotified) {
       this._satNotified = true; st.ff = false; toast('وصل الماء إلى التشبع — الكأس كله يغلي', 'ok');
-      this.mascot.say('الآن يغلي الماء كله: درجة حرارته ثابتة عند التشبع.', 'happy');
       setTimeout(() => { this._satNotified = false; if (this.stepId === 'stove') this.next(); }, 1600);
     }
-    if (step === 'stove' && st.Tw > 88 && !saturated && !this.said.subcool) { this.said.subcool = 1; this.mascot.say('انظر! فقاعات صغيرة تولد عند القاع وتنهار — غليان تحت التبريد.', 'think'); }
     // test heater
     st.heaterOn = st.power && saturated && (st.mode === 'temp' || st.mode === 'power') && !st.tripped && st.probes.probeSurface;
     let TsTarget = st.Tw + (st.stove > 0 ? 0.3 : 0);
@@ -820,7 +773,7 @@ export class Lab {
         this._burnout();
       } else if (st.onFilm && q < m.qmin) {          // power cut in time: the liquid re-wets the surface
         st.onFilm = false; st.runaway = null; this._lastStable = null;
-        this.mascot.say('خفّضت القدرة تحت q″min فعاد الماء يبلّل السطح! اقترب من الحد مجدداً بخطوات أصغر.', 'happy');
+        toast('عاد الماء يبلّل السطح؛ اقترب من الحد مجدداً بخطوات أصغر', 'info');
         if (this.stepId === 'chf') this._step_chf();
       }
       TsTarget = st.onFilm ? 100 + m.dteFromQfilm(q) : 100 + m.dteFromQnucleate(q);
@@ -852,11 +805,7 @@ export class Lab {
       preheat: st.stove > 0 && st.level > 0.5 ? Math.min((st.Tw - s.Tamb) / (100 - s.Tamb), 1) : 0 });
     sc.setLeds({ heat: st.heaterOn || st.stove > 0, steady: st.steady });
     audio.setBoil(regime === 'nb' ? 0.25 + 0.75 * Math.min(qNow / m.qmax, 1) : regime === 'tb' || regime === 'fb' ? 0.85 : saturated && st.stove > 0 ? 0.2 : (st.Tw > 86 && st.stove > 0 ? 0.08 : 0));
-    // what «فُقاعة» notices, and the badges for looking closely
-    if ((step === 'measure' || step === 'chf') && regime !== 'none') {
-      const key = regime === 'nb' && qNow / m.qmax > 0.6 ? 'nbHigh' : regime;
-      if (key !== this._lastRegime) { this._lastRegime = key; if (!this.said['r' + key] && REGIME_NOTE[key]) { this.said['r' + key] = 1; this.mascot.say(...REGIME_NOTE[key]); } }
-    }
+    // badges for looking closely
     const boiling = regime === 'nb' || regime === 'tb' || regime === 'fb' || (saturated && st.stove > 0) || st.Tw > 90;
     if (st.lens && boiling && now - (this._lensT || now) > 2000) this.award('lens');
     if (sc.thermalView && (st.heaterOn || st.Tw > 60)) this.award('thermal');
